@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>救急フェア2026 AR撮影 カッコイイ系 修正版</title>
+  <style>
+    :root {
+      --controls-height: 106px;
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) var(--controls-height);
+      place-items: center;
+      background: #111;
+      color: #fff;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .stage {
+      position: relative;
+      grid-row: 1;
+      width: min(100vw, calc((100svh - var(--controls-height)) * 768 / 1376));
+      height: min(calc(100svh - var(--controls-height)), calc(100vw * 1376 / 768));
+      background: #111;
+      overflow: hidden;
+    }
+
+    video,
+    .frame,
+    canvas,
+    .flash {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    video {
+      object-fit: cover;
+    }
+
+    .frame {
+      pointer-events: none;
+      object-fit: contain;
+      z-index: 2;
+    }
+
+    canvas {
+      display: none;
+    }
+
+    .flash {
+      z-index: 3;
+      pointer-events: none;
+      background: #fff;
+      opacity: 0;
+    }
+
+    .flash.is-active {
+      animation: shutter .34s ease-out;
+    }
+
+    @keyframes shutter {
+      0% { opacity: 0; }
+      22% { opacity: .88; }
+      100% { opacity: 0; }
+    }
+
+    .controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--controls-height);
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #111;
+    }
+
+    button {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border: 4px solid rgba(255, 255, 255, .96);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .16);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, .36),
+        inset 0 0 0 1px rgba(0, 0, 0, .16);
+      color: transparent;
+      cursor: pointer;
+      padding: 0;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    button::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 58px;
+      height: 58px;
+      transform: translate(-50%, -50%);
+      border-radius: inherit;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+      transition: transform .12s ease, opacity .12s ease;
+    }
+
+    button:active::after {
+      transform: translate(-50%, -50%) scale(.92);
+    }
+
+    button:disabled {
+      opacity: .72;
+      cursor: wait;
+    }
+
+    .message {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      top: max(16px, env(safe-area-inset-top));
+      z-index: 5;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, .66);
+      font-size: 14px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .message[hidden] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" aria-label="AR撮影画面">
+    <video id="camera" autoplay playsinline muted></video>
+    <img class="frame" id="frame" src="./救急フェア2026_AR撮影フレーム_カッコイイ系_中央透明_修正版.png" alt="">
+    <canvas id="canvas" width="768" height="1376"></canvas>
+    <div class="flash" id="flash"></div>
+  </main>
+  <p class="message" id="message">カメラを起動しています...</p>
+  <div class="controls">
+    <button id="shoot" type="button" aria-label="撮影して保存">撮影</button>
+  </div>
+
+  <script>
+    const video = document.getElementById('camera');
+    const frame = document.getElementById('frame');
+    const canvas = document.getElementById('canvas');
+    const message = document.getElementById('message');
+    const shoot = document.getElementById('shoot');
+    const flash = document.getElementById('flash');
+    const ctx = canvas.getContext('2d');
+
+    let objectUrl = '';
+
+    function showMessage(text, autoHide = true) {
+      message.textContent = text;
+      message.hidden = false;
+      if (autoHide) {
+        window.clearTimeout(showMessage.timer);
+        showMessage.timer = window.setTimeout(() => {
+          message.hidden = true;
+        }, 1800);
+      }
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showMessage('このブラウザではカメラを使用できません。', false);
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1080 },
+            height: { ideal: 1920 }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        message.hidden = true;
+      } catch (error) {
+        showMessage('カメラを使用できません。HTTPSのURLで開き、ブラウザのカメラ許可を確認してください。', false);
+      }
+    }
+
+    function drawCoverVideo() {
+      const targetW = canvas.width;
+      const targetH = canvas.height;
+      const sourceW = video.videoWidth;
+      const sourceH = video.videoHeight;
+      const scale = Math.max(targetW / sourceW, targetH / sourceH);
+      const drawW = sourceW * scale;
+      const drawH = sourceH * scale;
+      const dx = (targetW - drawW) / 2;
+      const dy = (targetH - drawH) / 2;
+
+      ctx.clearRect(0, 0, targetW, targetH);
+      ctx.drawImage(video, dx, dy, drawW, drawH);
+    }
+
+    function triggerDownload(blob) {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      link.href = objectUrl;
+      link.download = `救急フェア2026_AR撮影_カッコイイ系_修正版_${stamp}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    function playShutter() {
+      flash.classList.remove('is-active');
+      void flash.offsetWidth;
+      flash.classList.add('is-active');
+    }
+
+    shoot.addEventListener('click', () => {
+      if (!video.videoWidth || shoot.disabled) return;
+
+      shoot.disabled = true;
+      playShutter();
+      drawCoverVideo();
+      ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob((blob) => {
+        shoot.disabled = false;
+        if (!blob) {
+          showMessage('保存用画像を作成できませんでした。', false);
+          return;
+        }
+        triggerDownload(blob);
+        showMessage('撮影しました。保存を開始しています。');
+      }, 'image/png');
+    });
+
+    startCamera();
+  </script>
+</body>
+</html>
