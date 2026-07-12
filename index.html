@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>救急フェア2026 AR撮影 カッコイイ系 修正版</title>
+  <title>救急フェア2026 AR撮影 クール系</title>
   <style>
     :root {
       --controls-height: 106px;
@@ -155,7 +155,7 @@
 <body>
   <main class="stage" aria-label="AR撮影画面">
     <video id="camera" autoplay playsinline muted></video>
-    <img class="frame" id="frame" src="./救急フェア2026_AR撮影フレーム_カッコイイ系_中央透明_修正版.png" alt="">
+    <img class="frame" id="frame" src="./救急フェア2026_AR撮影フレーム_クール系_中央透明_修正版.png" alt="">
     <canvas id="canvas" width="768" height="1376"></canvas>
     <div class="flash" id="flash"></div>
   </main>
@@ -230,7 +230,7 @@
       const link = document.createElement('a');
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       link.href = objectUrl;
-      link.download = `救急フェア2026_AR撮影_カッコイイ系_修正版_${stamp}.png`;
+      link.download = `救急フェア2026_AR撮影_クール系_${stamp}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();
